@@ -1,0 +1,24 @@
+# Bazy danych tworzone przez aplikację i skrypty
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Logi
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# Środowiska wirtualne
+.venv/
+venv/
+env/
+
+# Edytory i system
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
