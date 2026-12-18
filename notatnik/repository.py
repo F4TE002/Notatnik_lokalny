@@ -12,7 +12,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import datetime, timezone
 
-from .database import Database
+from .database import Database, storage_errors
 from .errors import NoteNotFoundError
 from .models import Note, validate_note
 
@@ -55,6 +55,7 @@ class NoteRepository:
 
     # --- Create -------------------------------------------------------------
 
+    @storage_errors()
     def add(self, title: str, content: str) -> Note:
         """Dodaje notatkę i zwraca ją wraz z nadanym id i datami."""
         title, content = validate_note(title, content)
@@ -72,11 +73,13 @@ class NoteRepository:
 
     # --- Read ---------------------------------------------------------------
 
+    @storage_errors()
     def get(self, note_id: int) -> Note:
         """Zwraca notatkę o podanym id albo zgłasza ``NoteNotFoundError``."""
         with self._db.connection() as connection:
             return _row_to_note(self._fetch_row(connection, note_id))
 
+    @storage_errors()
     def list_notes(self) -> list[Note]:
         """Wszystkie notatki, od ostatnio zmienionej."""
         with self._db.connection() as connection:
@@ -85,6 +88,7 @@ class NoteRepository:
             ).fetchall()
         return [_row_to_note(row) for row in rows]
 
+    @storage_errors()
     def search(self, phrase: str) -> list[Note]:
         """Notatki, których tytuł lub treść zawiera frazę.
 
@@ -105,12 +109,14 @@ class NoteRepository:
             ).fetchall()
         return [_row_to_note(row) for row in rows]
 
+    @storage_errors()
     def count(self) -> int:
         with self._db.connection() as connection:
             return int(connection.execute("SELECT COUNT(*) FROM notes").fetchone()[0])
 
     # --- Update -------------------------------------------------------------
 
+    @storage_errors()
     def update(self, note_id: int, title: str, content: str) -> Note:
         """Zmienia tytuł i treść notatki.
 
@@ -135,6 +141,7 @@ class NoteRepository:
 
     # --- Delete -------------------------------------------------------------
 
+    @storage_errors()
     def delete(self, note_id: int) -> None:
         """Usuwa notatkę (i jej wyniki AI); brak notatki to ``NoteNotFoundError``."""
         with self._db.transaction() as connection:

@@ -14,7 +14,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from .errors import SchemaError
+from .errors import SchemaError, StorageError
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +73,19 @@ def _casefold(value: object) -> object:
     return value.casefold() if isinstance(value, str) else value
 
 
+@contextmanager
+def storage_errors() -> Iterator[None]:
+    """Zamienia błędy SQLite i systemu plików na ``StorageError``.
+
+    Używane jako dekorator publicznych operacji, aby GUI nie musiało znać
+    wyjątków modułu ``sqlite3``. Pierwotny błąd pozostaje w ``__cause__``.
+    """
+    try:
+        yield
+    except (sqlite3.Error, OSError) as error:
+        raise StorageError(f"Błąd bazy danych: {error}") from error
+
+
 class Database:
     """Fabryka połączeń z plikiem bazy SQLite.
 
@@ -124,6 +137,7 @@ class Database:
         with self.connection() as connection:
             return int(connection.execute("PRAGMA user_version").fetchone()[0])
 
+    @storage_errors()
     def initialize(self) -> None:
         """Tworzy plik bazy i schemat albo wykonuje brakujące migracje."""
         self.path.parent.mkdir(parents=True, exist_ok=True)

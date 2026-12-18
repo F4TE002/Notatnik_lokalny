@@ -24,5 +24,9 @@ class NoteNotFoundError(NotatnikError):
         self.note_id = note_id
 
 
+class StorageError(NotatnikError):
+    """Nie udało się odczytać lub zapisać bazy (np. plik jest zablokowany)."""
+
+
 class SchemaError(NotatnikError):
     """Schemat bazy danych jest w wersji, której program nie obsługuje."""

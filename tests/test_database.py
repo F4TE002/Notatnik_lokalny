@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from notatnik.database import MIGRATIONS, SCHEMA_VERSION, Database
-from notatnik.errors import SchemaError
+from notatnik.errors import SchemaError, StorageError
 
 NOW = "2026-12-10T12:00:00.000000+00:00"
 
@@ -82,6 +82,13 @@ class InitializeTests(DatabaseTestCase):
             connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
         with self.assertRaises(SchemaError):
             self.db.initialize()
+
+    def test_corrupted_file_gives_storage_error(self) -> None:
+        self.db_path.parent.mkdir(parents=True)
+        self.db_path.write_bytes(b"to nie jest baza SQLite " * 50)
+        with self.assertRaises(StorageError) as ctx:
+            self.db.initialize()
+        self.assertIsInstance(ctx.exception.__cause__, sqlite3.DatabaseError)
 
 
 class TransactionTests(DatabaseTestCase):

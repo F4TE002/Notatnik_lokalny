@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from notatnik.database import Database
-from notatnik.errors import NoteNotFoundError, ValidationError
+from notatnik.errors import NoteNotFoundError, StorageError, ValidationError
 from notatnik.repository import NoteRepository
 
 START = datetime(2026, 12, 10, 12, 0, 0, tzinfo=timezone.utc)
@@ -217,6 +217,13 @@ class SearchTests(RepositoryTestCase):
 
 
 class SafetyAndPersistenceTests(RepositoryTestCase):
+    def test_locked_database_gives_storage_error(self) -> None:
+        impatient = NoteRepository(Database(self.db_path, timeout_seconds=0.05))
+        with self.db.transaction():  # inny program trzyma blokadę zapisu
+            with self.assertRaises(StorageError):
+                impatient.add("Tytuł", "Treść")
+        self.assertEqual(self.repo.count(), 0)
+
     def test_apostrophe_and_polish_characters_roundtrip(self) -> None:
         title = "Notatka O'Reilly'ego – zażółć"
         content = "Treść z 'apostrofami', \"cudzysłowami\" i ąćęłńóśźż ĄĆĘŁŃÓŚŹŻ 🙂"
