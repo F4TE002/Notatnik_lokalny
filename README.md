@@ -18,16 +18,44 @@ działają także bez Ollamy.
 | Etap | Zakres | Stan |
 |------|--------|------|
 | Lab. 10 | Model danych, inicjalizacja SQLite, repozytorium CRUD, testy | gotowe |
-| Lab. 11 | GUI notatnika, CRUD, wyszukiwanie i walidacja | w planach |
+| Lab. 11 | GUI notatnika, CRUD, wyszukiwanie i walidacja | gotowe |
 | Lab. 12 | Ollama, praca w tle, odporność, dokumentacja | w planach |
 
 ## Wymagania
 
 - Python 3.10 lub nowszy – <https://www.python.org/downloads/>
-- Etap 1 korzysta wyłącznie z biblioteki standardowej (`sqlite3`), więc nie
-  trzeba niczego instalować.
+- Tkinter – dołączony do Pythona na Windowsie i macOS
+  (na Linuksie np.: `sudo apt install python3-tk`)
+- Obecna wersja korzysta wyłącznie z biblioteki standardowej (`sqlite3`,
+  `tkinter`), więc nie trzeba niczego instalować.
 
-## Uruchomienie (etap 1)
+## Uruchomienie
+
+```bash
+python main.py                       # baza w data/notatnik.db
+python main.py --db moja.db          # własna ścieżka do bazy
+```
+
+### Obsługa okna
+
+Po lewej stronie jest lista notatek z wyszukiwarką, po prawej formularz
+otwartej notatki.
+
+| Czynność | Jak |
+|----------|-----|
+| Dodanie | „Nowa” (Ctrl+N), wpisanie tytułu i treści, „Zapisz” (Ctrl+S) |
+| Otwarcie | kliknięcie notatki na liście |
+| Edycja | zmiana tekstu i „Zapisz”; „Cofnij zmiany” przywraca zapisaną wersję |
+| Wyszukiwanie | pole „Szukaj” (Ctrl+F) – lista filtruje się podczas pisania |
+| Usunięcie | „Usuń…” (lub Delete na liście), po potwierdzeniu |
+
+- Pusty tytuł lub treść blokuje zapis i wyświetla komunikat.
+- Przy niezapisanych zmianach (gwiazdka w tytule okna) otwarcie innej notatki,
+  „Nowa” i zamknięcie okna pytają, czy zapisać. „Anuluj” zostawia wszystko
+  bez zmian.
+- Błąd bazy nie usuwa tekstu z formularza, więc zapis można ponowić.
+
+### Demonstracja CRUD bez okna (etap 1)
 
 Skrypt demonstracyjny tworzy bazę i wykonuje na niej wszystkie operacje
 CRUD oraz wyszukiwanie:
@@ -61,7 +89,13 @@ Testy działają na tymczasowej bazie w katalogu tymczasowym (nie dotykają
   polskich znaków, z dosłownym traktowaniem `%` i `_`,
 - apostrofy, polskie znaki i próbę wstrzyknięcia SQL – zapisywane jako zwykły
   tekst,
-- trwałość danych po „restarcie” (nowe obiekty, ten sam plik bazy).
+- trwałość danych po „restarcie” (nowe obiekty, ten sam plik bazy),
+- okno programu: dodawanie, otwieranie, edycję, wyszukiwanie, usuwanie,
+  walidację, niezapisane zmiany (Tak/Nie/Anuluj) i zachowanie tekstu po błędzie
+  zapisu.
+
+Testy GUI używają prawdziwych widżetów w ukrytym oknie, a okna dialogowe są
+zastąpione atrapami. Bez środowiska graficznego są pomijane.
 
 ## Model danych
 
@@ -97,7 +131,9 @@ Dla jednej notatki przechowywany jest jeden wynik danego rodzaju
 ## Architektura
 
 ```
+main.py          – uruchomienie programu
 notatnik/
+  gui.py         – NotesApp: okno, lista, formularz (bez SQL)
   database.py    – połączenia, transakcje, schemat i migracje
   repository.py  – NoteRepository: cały SQL notatek (CRUD + wyszukiwanie)
   models.py      – dataclass Note i walidacja danych
@@ -119,6 +155,10 @@ Najważniejsze decyzje:
   oraz ograniczenia `CHECK` w bazie jako ostatnia linia obrony.
 - **Wyszukiwanie** – własna funkcja SQL `py_casefold` (Unicode), bo wbudowane
   `LIKE`/`lower()` w SQLite ignorują wielkość liter tylko dla ASCII.
+- **Jeden rodzaj błędów dla GUI** – błędy `sqlite3` i systemu plików są
+  zamieniane na `StorageError`, więc okno obsługuje tylko `NotatnikError`.
+- **Niezapisane zmiany** – okno pamięta formularz z chwili otwarcia lub zapisu
+  i porównuje go z bieżącym.
 - **Logi bez treści notatek** – w logach zapisywane są tylko identyfikatory.
 
 ## Prywatność
@@ -132,6 +172,7 @@ będzie wywoływany wyłącznie przez lokalny serwer Ollama.
 - Python `sqlite3` – <https://docs.python.org/3/library/sqlite3.html>
 - SQLite: `PRAGMA user_version`, ograniczenia `CHECK`, klucze obce –
   <https://www.sqlite.org/docs.html>
+- Python `tkinter` – <https://docs.python.org/3/library/tkinter.html>
 - Instrukcja projektowa „Projekt 3. Inteligentny notatnik lokalny” (kod
   inspiracyjny `NoteRepository`).
 - Narzędzia AI: przy tworzeniu kodu i dokumentacji korzystano z asystenta
@@ -141,3 +182,5 @@ będzie wywoływany wyłącznie przez lokalny serwer Ollama.
 
 - **Etap 1 (Lab. 10)** – model danych, automatyczna inicjalizacja i migracje
   SQLite, repozytorium CRUD z wyszukiwaniem, testy, skrypt demonstracyjny.
+- **Etap 2 (Lab. 11)** – okno Tkinter z pełnym CRUD, wyszukiwaniem, walidacją
+  i ochroną niezapisanych zmian, testy GUI, błędy bazy jako `StorageError`.
